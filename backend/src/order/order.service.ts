@@ -8,6 +8,13 @@ import {
   TicketDto,
 } from './dto/order.dto';
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isUuid(value: string): boolean {
+  return UUID_RE.test(value);
+}
+
 @Injectable()
 export class OrderService {
   constructor(private readonly filmsRepository: FilmsRepository) {}
@@ -34,6 +41,11 @@ export class OrderService {
     for (const ticket of tickets) {
       if (!ticket?.film || !ticket?.session) {
         throw new BadRequestException({ error: 'Не указан фильм или сеанс' });
+      }
+      if (!isUuid(ticket.film) || !isUuid(ticket.session)) {
+        throw new BadRequestException({
+          error: 'Некорректный идентификатор фильма или сеанса',
+        });
       }
       if (!Number.isInteger(ticket.row) || !Number.isInteger(ticket.seat)) {
         throw new BadRequestException({
@@ -84,19 +96,15 @@ export class OrderService {
       item.daytime = ticket.daytime || session.daytime;
       item.row = ticket.row;
       item.seat = ticket.seat;
-      item.price = ticket.price ?? session.price;
+      item.price = session.price;
       items.push(item);
     }
 
-    for (const group of seatsBySession.values()) {
-      const saved = await this.filmsRepository.takeSeats(
-        group.filmId,
-        group.sessionId,
-        group.seats,
-      );
-      if (!saved) {
-        throw new BadRequestException({ error: 'Место уже занято' });
-      }
+    const saved = await this.filmsRepository.takeSeats([
+      ...seatsBySession.values(),
+    ]);
+    if (!saved) {
+      throw new BadRequestException({ error: 'Место уже занято' });
     }
 
     const response = new OrderResponseDto();

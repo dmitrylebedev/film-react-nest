@@ -11,10 +11,16 @@ import { AppConfig } from '../app.config.provider';
 import { FilmDetailsDto, FilmDto } from '../films/dto/films.dto';
 import { toFilmDetailsDto, toFilmDto } from '../films/films.mapper';
 import { FilmEntity, FilmSchema } from '../films/schemas/film.schema';
-import { FilmsRepository } from './films.repository';
+import { FilmsRepository, SeatBooking } from './films.repository';
 import { loadFilmSeed } from './films.seed';
 
 const FILM_MODEL = 'Film';
+
+class TakeSeatsConflictError extends Error {
+  constructor() {
+    super('Seats already taken');
+  }
+}
 
 @Injectable()
 export class FilmsMongoRepository
@@ -41,29 +47,47 @@ export class FilmsMongoRepository
     return film ? toFilmDetailsDto(film) : null;
   }
 
-  async takeSeats(
-    filmId: string,
-    sessionId: string,
-    seats: string[],
-  ): Promise<boolean> {
+  async takeSeats(bookings: SeatBooking[]): Promise<boolean> {
     await this.ready;
-    const result = await this.filmModel.updateOne(
-      {
-        id: filmId,
-        schedule: {
-          $elemMatch: {
-            id: sessionId,
-            taken: { $nin: seats },
+    const session = await this.filmModel.db.startSession();
+    session.startTransaction();
+
+    try {
+      for (const booking of bookings) {
+        const result = await this.filmModel.updateOne(
+          {
+            id: booking.filmId,
+            schedule: {
+              $elemMatch: {
+                id: booking.sessionId,
+                taken: { $nin: booking.seats },
+              },
+            },
           },
-        },
-      },
-      {
-        $addToSet: {
-          'schedule.$.taken': { $each: seats },
-        },
-      },
-    );
-    return result.modifiedCount === 1;
+          {
+            $addToSet: {
+              'schedule.$.taken': { $each: booking.seats },
+            },
+          },
+          { session },
+        );
+
+        if (result.modifiedCount !== 1) {
+          throw new TakeSeatsConflictError();
+        }
+      }
+
+      await session.commitTransaction();
+      return true;
+    } catch (error) {
+      await session.abortTransaction();
+      if (error instanceof TakeSeatsConflictError) {
+        return false;
+      }
+      throw error;
+    } finally {
+      session.endSession();
+    }
   }
 
   async onModuleDestroy() {

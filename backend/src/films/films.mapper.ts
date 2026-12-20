@@ -56,8 +56,8 @@ export function toScheduleDto(entity: ScheduleEntity): ScheduleDto {
 
 export function toFilmDetailsDto(entity: FilmEntity): FilmDetailsDto {
   const dto = Object.assign(new FilmDetailsDto(), toFilmDto(entity));
-  dto.schedule = (entity.schedule ?? []).map((session) =>
-    toScheduleDto(session),
-  );
+  dto.schedule = (entity.schedule ?? [])
+    .map((session) => toScheduleDto(session))
+    .sort((left, right) => left.daytime.localeCompare(right.daytime));
   return dto;
 }

@@ -24,10 +24,13 @@ export class Schedule {
   @Column('simple-array', { default: '' })
   taken: string[];
 
-  @Column('uuid', { nullable: true })
+  @Column('uuid')
   filmId: string;
 
-  @ManyToOne(() => Film, (film) => film.schedule, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Film, (film) => film.schedule, {
+    nullable: false,
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'filmId' })
   film: Film;
 }

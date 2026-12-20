@@ -6,7 +6,7 @@ export const configProvider = {
     database: {
       driver:
         configService.get<AppConfigDatabaseDriver>('DATABASE_DRIVER') ??
-        'mongodb',
+        'postgres',
       url: configService.get<string>('DATABASE_URL') ?? '',
       username: configService.get<string>('DATABASE_USERNAME') ?? '',
       password: configService.get<string>('DATABASE_PASSWORD') ?? '',

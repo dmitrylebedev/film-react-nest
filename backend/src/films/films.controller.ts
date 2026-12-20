@@ -1,4 +1,10 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import { FilmsService } from './films.service';
 
 @Controller('films')
@@ -11,7 +17,19 @@ export class FilmsController {
   }
 
   @Get(':id/schedule')
-  findSchedule(@Param('id') id: string) {
+  findSchedule(
+    @Param(
+      'id',
+      new ParseUUIDPipe({
+        version: '4',
+        exceptionFactory: () =>
+          new BadRequestException({
+            error: 'Некорректный идентификатор фильма',
+          }),
+      }),
+    )
+    id: string,
+  ) {
     return this.filmsService.findSchedule(id);
   }
 }
