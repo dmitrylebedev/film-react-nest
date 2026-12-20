@@ -1,34 +1,8 @@
 import { FilmDetailsDto, FilmDto, ScheduleDto } from './dto/films.dto';
-import { FilmEntity, ScheduleEntity } from './schemas/film.schema';
+import { Film } from './entities/film.entity';
+import { Schedule } from './entities/schedule.entity';
 
-export function toScheduleEntity(dto: ScheduleDto): ScheduleEntity {
-  return {
-    id: dto.id,
-    daytime: dto.daytime,
-    hall: dto.hall,
-    rows: dto.rows,
-    seats: dto.seats,
-    price: dto.price,
-    taken: [...(dto.taken ?? [])],
-  };
-}
-
-export function toFilmEntity(dto: FilmDetailsDto): FilmEntity {
-  return {
-    id: dto.id,
-    rating: dto.rating,
-    director: dto.director,
-    tags: [...(dto.tags ?? [])],
-    title: dto.title,
-    about: dto.about,
-    description: dto.description,
-    image: dto.image,
-    cover: dto.cover,
-    schedule: (dto.schedule ?? []).map((session) => toScheduleEntity(session)),
-  };
-}
-
-export function toFilmDto(entity: FilmEntity): FilmDto {
+export function toFilmDto(entity: Film): FilmDto {
   const dto = new FilmDto();
   dto.id = entity.id;
   dto.rating = entity.rating;
@@ -42,7 +16,7 @@ export function toFilmDto(entity: FilmEntity): FilmDto {
   return dto;
 }
 
-export function toScheduleDto(entity: ScheduleEntity): ScheduleDto {
+export function toScheduleDto(entity: Schedule): ScheduleDto {
   const dto = new ScheduleDto();
   dto.id = entity.id;
   dto.daytime = entity.daytime;
@@ -54,7 +28,7 @@ export function toScheduleDto(entity: ScheduleEntity): ScheduleDto {
   return dto;
 }
 
-export function toFilmDetailsDto(entity: FilmEntity): FilmDetailsDto {
+export function toFilmDetailsDto(entity: Film): FilmDetailsDto {
   const dto = Object.assign(new FilmDetailsDto(), toFilmDto(entity));
   dto.schedule = (entity.schedule ?? [])
     .map((session) => toScheduleDto(session))
