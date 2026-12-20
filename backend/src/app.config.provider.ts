@@ -26,4 +26,4 @@ export interface AppConfigDatabase {
   password: string;
 }
 
-export type AppConfigDatabaseDriver = 'mongodb' | 'postgres';
+export type AppConfigDatabaseDriver = 'postgres';
