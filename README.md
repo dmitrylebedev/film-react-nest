@@ -1,36 +1,58 @@
 # FILM!
 
-## Установка
+Афиша фильмов: React (Vite) + NestJS + PostgreSQL.
 
-### MongoDB
+## Ссылки
 
-Установите MongoDB скачав дистрибутив с официального сайта или с помощью пакетного менеджера вашей ОС. Также можно воспользоваться Docker (см. ветку `feat/docker`.
+- Задеплоенное приложение: _добавить после привязки домена, например `http://<имя>.nomoreparties.site`_
+- Pull request: ветка `review-2` → `main`
 
-Выполните скрипт `test/mongodb_initial_stub.js` в консоли `mongo`.
+## Локальный запуск (без Docker)
 
 ### Бэкенд
 
-Перейдите в папку с исходным кодом бэкенда
+```bash
+cd backend
+cp .env.example .env
+npm ci
+npm run start:dev
+```
 
-`cd backend`
+В `.env` укажите PostgreSQL (`DATABASE_DRIVER=postgres`, `DATABASE_URL`, логин/пароль).  
+SQL для схемы и данных: `backend/test/prac.init.sql`, `prac.films.sql`, `prac.shedules.sql`.
 
-Установите зависимости (точно такие же, как в package-lock.json) помощью команд
+Логгер задаётся через `LOGGER_TYPE`: `dev` | `json` | `tskv`.
 
-`npm ci` или `yarn install --frozen-lockfile`
+### Фронтенд
 
-Создайте `.env` файл из примера `.env.example`, в нём укажите:
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-* `DATABASE_DRIVER` - тип драйвера СУБД - в нашем случае это `mongodb` 
-* `DATABASE_URL` - адрес СУБД MongoDB, например `mongodb://127.0.0.1:27017/practicum`.  
+## Docker Compose
 
-MongoDB должна быть установлена и запущена.
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
 
-Запустите бэкенд:
+- Приложение: http://localhost
+- pgAdmin: http://localhost:8080
 
-`npm start:debug`
+Образы: `ghcr.io/dmitrylebedev/film-react-nest/{backend,frontend,nginx}`.
 
-Для проверки отправьте тестовый запрос с помощью Postman или `curl`.
+## Тесты
 
+```bash
+cd backend
+npm test
+```
 
+## Деплой на сервер
 
-
+1. Образы собираются GitHub Actions при пуше в `main` и публикуются в GHCR.
+2. На ВМ: Docker, `docker-compose.yml`, `.env`.
+3. `docker compose pull && docker compose up -d`
+4. В pgAdmin выполнить SQL из `backend/test/`.
