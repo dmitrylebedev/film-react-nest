@@ -1,0 +1,92 @@
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    networks:
+      - film-net
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+    ports:
+      - '8080:80'
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - film-net
+
+  backend:
+    image: ghcr.io/dmitrylebedev/film-react-nest/backend:latest
+    platform: linux/amd64
+    build:
+      context: ./backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_DRIVER: ${DATABASE_DRIVER}
+      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_USERNAME: ${DATABASE_USERNAME}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      LOGGER_TYPE: ${LOGGER_TYPE}
+      PORT: ${PORT:-3000}
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - film-net
+
+  frontend:
+    image: ghcr.io/dmitrylebedev/film-react-nest/frontend:latest
+    platform: linux/amd64
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    volumes:
+      - frontend_dist:/shared
+    networks:
+      - film-net
+
+  nginx:
+    image: ghcr.io/dmitrylebedev/film-react-nest/nginx:latest
+    platform: linux/amd64
+    build:
+      context: ./nginx
+    restart: unless-stopped
+    ports:
+      - '80:80'
+    volumes:
+      - frontend_dist:/usr/share/nginx/html:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - film-net
+
+volumes:
+  database_data:
+  pgadmin_data:
+  frontend_dist:
+
+networks:
+  film-net:
+    driver: bridge
